@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第二次作业：MLP 学习参数的实现和可视化</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: #f5f6fa;
+    color: #2d3436;
+    line-height: 1.7;
+  }
+  nav {
+    background: #2d3436;
+    padding: 12px 24px;
+  }
+  nav a {
+    color: #dfe6e9;
+    text-decoration: none;
+    font-size: 15px;
+    margin-right: 20px;
+  }
+  nav a:hover { color: #ffd32a; }
+  header {
+    background: linear-gradient(135deg, #00b894, #6c5ce7);
+    color: white;
+    text-align: center;
+    padding: 45px 20px;
+  }
+  header h1 { font-size: 30px; margin-bottom: 8px; }
+  header p { font-size: 16px; opacity: 0.9; }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+  h2 {
+    font-size: 24px;
+    margin: 44px 0 18px;
+    border-left: 6px solid #00b894;
+    padding-left: 12px;
+  }
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 26px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 15px;
+  }
+  th, td {
+    border: 1px solid #dfe6e9;
+    padding: 8px 14px;
+    text-align: left;
+  }
+  th { background: #f1f2f6; }
+  pre {
+    background: #2d3436;
+    color: #dfe6e9;
+    border-radius: 10px;
+    padding: 20px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  code { font-family: Consolas, monospace; }
+  figure { margin: 0 0 28px; text-align: center; }
+  figure img {
+    max-width: 100%;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  }
+  figcaption {
+    color: #636e72;
+    font-size: 14px;
+    margin-top: 10px;
+    text-align: left;
+  }
+  footer {
+    text-align: center;
+    padding: 30px;
+    color: #b2bec3;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">← 返回首页</a>
+  <a href="agent.html">第一次作业</a>
+</nav>
+
+<header>
+  <h1>第二次作业：MLP 学习参数的实现和可视化</h1>
+  <p>教材第二篇 第 15 节 · 用 numpy 手写两层网络并训练</p>
+</header>
+
+<main>
+
+  <div class="card">
+    <p>这次作业我没有调库，网络的前向计算、损失函数、反向传播全部用 numpy 手写。
+    数据是我自己造的两团月牙形数据（400 个点，两类各 200 个），两类点互相交错着。</p>
+  </div>
+
+  <h2>一、网络结构和训练参数</h2>
+  <div class="card">
+    <table>
+      <tr><th>项目</th><th>设置</th></tr>
+      <tr><td>网络结构</td><td>输入 2 维 → 隐藏层 10 个神经元 → 输出 1 维</td></tr>
+      <tr><td>激活函数</td><td>隐藏层 tanh，输出层 sigmoid</td></tr>
+      <tr><td>损失函数</td><td>二元交叉熵（BCE）</td></tr>
+      <tr><td>学习率</td><td>0.5（梯度下降）</td></tr>
+      <tr><td>训练轮数</td><td>3000</td></tr>
+      <tr><td>参数初始化</td><td>正态分布 N(0, 0.5²)，偏置从 0 开始</td></tr>
+    </table>
+    <p style="margin-top:12px;">整个网络要学的参数一共 2×10 + 10 + 10×1 + 1 = <strong>41 个</strong>，
+    每一轮训练都用这 400 个样本的梯度更新一遍。</p>
+  </div>
+
+  <h2>二、核心代码</h2>
+  <div class="card">
+    <p>完整代码在 <code>mlp_15.py</code>，这里贴最关键的前向传播和反向传播部分：</p>
+<pre><code># 网络参数：输入2个 -> 隐藏10个 -> 输出1个
+H = 10
+W1 = np.random.normal(0, 0.5, (2, H))
+b1 = np.zeros((1, H))
+W2 = np.random.normal(0, 0.5, (H, 1))
+b2 = np.zeros((1, 1))
+
+def forward(X):
+    z1 = X @ W1 + b1
+    a1 = np.tanh(z1)          # 隐藏层
+    z2 = a1 @ W2 + b2
+    a2 = sigmoid(z2)          # 输出层，输出 0~1 的概率
+    return a1, a2
+
+# 训练循环（每轮一遍）
+for epoch in range(3000):
+    a1, a2 = forward(X)
+    losses.append(bce_loss(a2, T))
+
+    # 反向传播
+    dz2 = a2 - T                        # sigmoid+BCE 求导后正好是这个
+    dW2 = a1.T @ dz2 / len(X)
+    db2 = dz2.mean(axis=0, keepdims=True)
+    dz1 = (dz2 @ W2.T) * (1 - a1 ** 2)  # tanh 的导数是 1 - a^2
+    dW1 = X.T @ dz1 / len(X)
+    db1 = dz1.mean(axis=0, keepdims=True)
+
+    # 沿梯度反方向更新参数
+    W1 -= lr * dW1
+    b1 -= lr * db1
+    W2 -= lr * dW2
+    b2 -= lr * db2</code></pre>
+  </div>
+
+  <h2>三、训练结果（三张图）</h2>
+
+  <figure>
+    <img src="images/loss.png" alt="损失曲线">
+    <figcaption><strong>图 1 · 损失曲线。</strong>损失从最初的 0.69 一路降到 0.017。
+    前一百轮降得最快，之后越来越平，说明网络已经基本拟合了数据，再训下去提升不大。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="images/weight_W1.png" alt="W1 权重热力图">
+    <figcaption><strong>图 2 · W1 权重热力图。</strong>这是隐藏层 10 个神经元从两个输入各拿到的权重。
+    能看出来第 1、2、5、10 号神经元的权重明显比别的大，说明它们在分类里起主要作用；
+    第 3、4、6 号权重很小，基本没派上用场——10 个隐藏神经元其实有点富余，用 6~8 个大概就够了。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="images/decision_boundary.png" alt="决策边界">
+    <figcaption><strong>图 3 · 决策边界。</strong>灰色区域判成类别 0，黄色区域判成类别 1，红线是 0.5 的分界线。
+    边界是一条弯曲的曲线，把两个月牙基本分开了，训练集准确率 99.8%。
+    两个数据的交界处（中间偏右）分得最勉强，那里两类点本来就挨得近。</figcaption>
+  </figure>
+
+</main>
+
+<footer>陈蔡谦 · 2662404030 · 苏州大学</footer>
+
+</body>
+</html>

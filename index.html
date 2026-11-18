@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课程作业 | 陈蔡谦 2662404030</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: #f5f6fa;
+    color: #2d3436;
+    line-height: 1.7;
+  }
+  header {
+    background: linear-gradient(135deg, #6c5ce7, #00b894);
+    color: white;
+    text-align: center;
+    padding: 60px 20px;
+  }
+  header h1 { font-size: 36px; margin-bottom: 10px; }
+  header p { font-size: 18px; opacity: 0.9; }
+  main { max-width: 900px; margin: 0 auto; padding: 50px 20px; }
+  /* 首页两个作业入口，整块可以点 */
+  .entry {
+    display: block;
+    text-decoration: none;
+    background: white;
+    border-radius: 12px;
+    padding: 30px 34px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border-left: 8px solid #6c5ce7;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .entry:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+  }
+  .entry.green { border-left-color: #00b894; }
+  .entry .no { font-size: 14px; color: #b2bec3; letter-spacing: 2px; }
+  .entry h2 { font-size: 24px; margin: 6px 0 10px; color: #2d3436; }
+  .entry p { color: #636e72; font-size: 15px; }
+  footer {
+    text-align: center;
+    padding: 30px;
+    color: #b2bec3;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>我的课程作业网站</h1>
+  <p>人工智能概论 · 2026 秋 · 2662404030 陈蔡谦</p>
+</header>
+
+<main>
+
+  <a class="entry" href="agent.html">
+    <div class="no">第一次作业</div>
+    <h2>AI Agent 使用展示</h2>
+    <p>记录我用过的两个 Agent（WorkBuddy、Trae），分别拿来做了什么、实际效果怎么样。</p>
+  </a>
+
+  <a class="entry green" href="mlp.html">
+    <div class="no">第二次作业</div>
+    <h2>MLP 学习参数的实现和可视化</h2>
+    <p>用 numpy 手写一个两层网络，在月牙数据上训练，展示损失曲线、W1 权重和决策边界三张图。</p>
+  </a>
+
+</main>
+
+<footer>陈蔡谦 · 2662404030 · 苏州大学</footer>
+
+</body>
+</html>
