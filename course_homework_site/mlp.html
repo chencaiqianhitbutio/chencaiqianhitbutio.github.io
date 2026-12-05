@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>作业说明 · 手机流量估计 MLP | 陈蔡谦</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">✦</span>
+      <span>我的课程作业 <small>AI 概论 · 2026 秋</small></span>
+    </a>
+    <nav class="nav-links" aria-label="站内导航">
+      <a href="index.html">首页</a>
+      <a href="agent.html">作业 1</a>
+      <a href="experiment.html">作业 2 · 实验</a>
+      <a class="active" href="mlp.html">作业 2 · 说明</a>
+      <a href="face.html">作业 3</a>
+    </nav>
+    <div class="nav-actions"><a class="btn btn-ghost btn-sm" href="index.html">← 返回首页</a></div>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <section class="detail-hero">
+    <div class="container">
+      <div class="crumb"><a href="index.html">首页</a> / 第二次作业 · 作业说明</div>
+      <h1>手机流量估计：MLP 回归</h1>
+      <p>用四个日常因素预测今天会用多少手机流量。这是一个<strong>回归</strong>问题——输出是连续的数字（MB），不是类别。</p>
+      <div class="meta-row">
+        <span class="tag teal">MLP 多层感知机</span>
+        <span class="tag">回归任务</span>
+        <span class="tag teal">可手动调节</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="container prose">
+
+    <div class="block">
+      <h2><span class="num">1</span>任务需求</h2>
+      <p>影响流量的不是星期几，而是<strong>你在手机上做什么</strong>。所以这次用下面四个因素作为输入：</p>
+      <ul>
+        <li><strong>用什么 App</strong>：聊天、短视频、视频、网课、游戏，每小时耗流量差别很大；</li>
+        <li><strong>每天使用时长</strong>：用得越久，流量越多；</li>
+        <li><strong>在线课程时长</strong>：网课通常是连续视频，额外耗流明显；</li>
+        <li><strong>是否连接 WiFi</strong>：连上 WiFi 后，大部分流量不走手机卡。</li>
+      </ul>
+      <div class="callout">模型的输出是「当日消耗流量（MB）」，是一个数字，所以这是回归，不是分类。</div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">2</span>数据集</h2>
+      <p>示例数据由程序按经验规则生成 500 条，并加入随机波动；也可以按文件末尾的注释换成自己真实采集的 CSV。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>含义</th><th>取值</th></tr></thead>
+          <tbody>
+            <tr><td><code>App 编号</code></td><td>0 微信 / 1 抖音 / 2 B站 / 3 网课App / 4 游戏</td><td>0~4</td></tr>
+            <tr><td><code>使用时长</code></td><td>当天屏幕使用时间</td><td>0.5~12 小时</td></tr>
+            <tr><td><code>网课时长</code></td><td>当天在线课程时间</td><td>0~6 小时</td></tr>
+            <tr><td><code>是否 WiFi</code></td><td>0 未连接 / 1 已连接</td><td>0 或 1</td></tr>
+            <tr><td><code>当日流量</code></td><td>模型要预测的目标（MB）</td><td>连续值</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">3</span>代码与运行</h2>
+      <p>完整代码在 <a href="traffic_mlp.py" style="color:var(--teal);font-weight:650">traffic_mlp.py</a>，约 80 行，带中文注释。</p>
+      <div class="code-wrap">
+        <div class="code-toolbar"><span class="code-dots"><i></i><i></i><i></i></span><span>运行方式</span></div>
+        <pre><code>pip install numpy scikit-learn matplotlib
+python traffic_mlp.py</code></pre>
+      </div>
+      <p style="margin-top:14px">代码流程：造数据 → 划分训练集与测试集 → 标准化 → 搭建 MLP → 训练 800 轮 → 用 MSE / RMSE 评估 → 输入新样本预测 → 画损失下降图。</p>
+      <div class="callout amber">想调效果，只改脚本顶部的 <code>HIDDEN</code>、<code>EPOCHS</code> 和 <code>TEST_SIZE</code>。</div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">4</span>可手动调节的网页</h2>
+      <p>交互实验页把同一套模型做成了可以直接拖动的可视化：<strong>左边选 App、拖时长、拖网课、开关 WiFi</strong>，右边立刻显示预测流量，四张小图分别展示「换 App / 用更久 / 多上课 / 连 WiFi」时预测值怎么变，下面还有训练误差下降曲线。</p>
+      <p>改「训练轮数」后点「重新训练模型」，可以现场观察模型从猜不准到猜得准的过程。</p>
+      <div class="hero-actions" style="justify-content:flex-start;margin-top:16px">
+        <a class="btn btn-primary" href="experiment.html">▶ 打开交互实验</a>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">5</span>结果</h2>
+      <div class="metric-grid">
+        <div class="metric"><b>65.7</b><span>测试 RMSE（MB）</span></div>
+        <div class="metric"><b>4323</b><span>测试 MSE（MB²）</span></div>
+        <div class="metric"><b>800</b><span>训练轮数</span></div>
+        <div class="metric"><b>4</b><span>输入特征</span></div>
+      </div>
+      <p style="margin-top:14px">误差约 66 MB。相对短视频动辄上千 MB 的消耗，这个精度足够用来做「今天大概会用多少」的估计。</p>
+      <figure class="figure-card" style="margin-top:14px">
+        <img src="assets/img/traffic_loss.svg" alt="训练损失下降曲线">
+        <figcaption>训练损失下降曲线：模型一开始误差很大，几百轮后趋于稳定。</figcaption>
+      </figure>
+    </div>
+
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>陈蔡谦 · 2662404030 · 苏州大学 · 人工智能概论 2026 秋</span>
+    <span><a href="index.html">← 返回首页</a> · <a href="agent.html">作业 1</a> · <a href="experiment.html">作业 2 实验</a> · <a href="face.html">作业 3</a></span>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+  const toTop = document.getElementById('toTop');
+  window.addEventListener('scroll', () => toTop.classList.toggle('show', window.scrollY > 300));
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+</body>
+</html>

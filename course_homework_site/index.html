@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的课程作业 · 陈蔡谦</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">✦</span>
+      <span>我的课程作业 <small>AI 概论 · 2026 秋</small></span>
+    </a>
+    <nav class="nav-links" aria-label="站内导航">
+      <a class="active" href="index.html">首页</a>
+      <a href="agent.html">作业 1</a>
+      <a href="experiment.html">作业 2 · 实验</a>
+      <a href="mlp.html">作业 2 · 说明</a>
+      <a href="face.html">作业 3</a>
+    </nav>
+    <div class="nav-actions"><a class="btn btn-ghost btn-sm" href="#homework-list">浏览作业 ↓</a></div>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <section class="hero container">
+    <div class="hero-badge"><i class="pulse"></i> 人工智能概论 · 课程作业</div>
+    <h1>我的三次作业</h1>
+    <p class="hero-meta">陈蔡谦 · 2662404030 · 苏州大学</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#homework-list">浏览作业列表 ↓</a>
+    </div>
+  </section>
+
+  <section class="container section" id="homework-list">
+    <div class="section-head">
+      <div class="eyebrow">HOMEWORK / 作业列表</div>
+      <h2>三次作业</h2>
+    </div>
+
+    <div class="home-grid">
+
+      <article class="card homework-card">
+        <div class="card-orb"></div>
+        <span class="card-watermark">01</span>
+        <div class="card-top">
+          <span class="card-index">HOMEWORK 01</span>
+          <span class="card-icon">✦</span>
+        </div>
+        <h3><a href="agent.html">AI 编程工具作品展示</a></h3>
+        <p>记录我用过的两个 Agent —— WorkBuddy 与 Trae，分别做什么、怎么配合，以及各自适合哪类任务。</p>
+        <div class="tags">
+          <span class="tag teal">WorkBuddy</span>
+          <span class="tag teal">Trae</span>
+          <span class="tag">Agent 使用记录</span>
+        </div>
+        <div class="card-foot">
+          <a href="agent.html">查看作业 <span class="arrow">→</span></a>
+          <span>工具实践</span>
+        </div>
+      </article>
+
+      <article class="card homework-card">
+        <div class="card-orb"></div>
+        <span class="card-watermark">02</span>
+        <div class="card-top">
+          <span class="card-index">HOMEWORK 02</span>
+          <span class="card-icon">◈</span>
+        </div>
+        <h3><a href="experiment.html">手机流量估计 · MLP 回归</a></h3>
+        <p>选 App、拖时长、开关 WiFi，实时看模型预测今天用多少流量。四张图同步变化，还能现场重新训练模型。</p>
+        <div class="tags">
+          <span class="tag teal">MLP 多层感知机</span>
+          <span class="tag">回归任务</span>
+          <span class="tag teal">可手动调节</span>
+        </div>
+        <div class="card-foot">
+          <a href="experiment.html">交互实验 <span class="arrow">→</span></a>
+          <a href="mlp.html">作业说明 <span class="arrow">→</span></a>
+        </div>
+      </article>
+
+      <article class="card homework-card">
+        <div class="card-orb"></div>
+        <span class="card-watermark">03</span>
+        <div class="card-top">
+          <span class="card-index">HOMEWORK 03</span>
+          <span class="card-icon">◎</span>
+        </div>
+        <h3><a href="face.html">分块人脸识别系统</a></h3>
+        <p>把人脸切成 1×1 到 8×8 六种网格，对比识别耗时、误匹配率与漏匹配率，拖动阈值亲手验证取舍。</p>
+        <div class="tags">
+          <span class="tag teal">人脸识别</span>
+          <span class="tag teal">多分块对比</span>
+          <span class="tag">FAR / FRR</span>
+        </div>
+        <div class="card-foot">
+          <a href="face.html">查看作业 <span class="arrow">→</span></a>
+          <span>系统评测</span>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>陈蔡谦 · 2662404030 · 苏州大学 · 人工智能概论 2026 秋</span>
+    <span><a href="agent.html">作业 1</a> · <a href="experiment.html">作业 2</a> · <a href="face.html">作业 3</a></span>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+  const toTop = document.getElementById('toTop');
+  window.addEventListener('scroll', () => toTop.classList.toggle('show', window.scrollY > 300));
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+</body>
+</html>
