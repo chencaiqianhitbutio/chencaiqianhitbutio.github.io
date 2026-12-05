@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第二次作业 · MLP 流量估计交互实验 | 陈蔡谦</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">✦</span>
+      <span>我的课程作业 <small>AI 概论 · 2026 秋</small></span>
+    </a>
+    <nav class="nav-links" aria-label="站内导航">
+      <a href="index.html">首页</a>
+      <a href="agent.html">作业 1</a>
+      <a class="active" href="experiment.html">作业 2 · 实验</a>
+      <a href="mlp.html">作业 2 · 说明</a>
+      <a href="face.html">作业 3</a>
+    </nav>
+    <div class="nav-actions"><a class="btn btn-ghost btn-sm" href="index.html">← 返回首页</a></div>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <section class="hero container">
+    <div class="crumb" style="text-align:left;max-width:1020px;margin:0 auto 4px"><a href="index.html">首页</a> / 第二次作业 · 交互实验</div>
+    <div class="hero-badge"><i class="pulse"></i> 第二次作业 · MLP 流量估计</div>
+    <h1>手机流量估计</h1>
+    <p>选择你用的 App、每天使用多久、有没有网课、连不连 WiFi，<br>模型会立刻告诉你今天大约要用多少流量。</p>
+    <p class="hero-meta">左侧调节参数 · 右侧实时更新图像</p>
+  </section>
+
+  <section class="container" style="padding-bottom:24px">
+    <div class="tool">
+
+      <div class="panel">
+        <h3 class="panel-title"><i></i>手动调节参数</h3>
+
+        <div class="ctrl">
+          <label>常用 App <b id="labApp">抖音</b></label>
+          <select id="app">
+            <option value="0">微信（聊天）</option>
+            <option value="1" selected>抖音（短视频）</option>
+            <option value="2">B站（视频）</option>
+            <option value="3">在线课程 App</option>
+            <option value="4">游戏</option>
+          </select>
+          <div class="scale"><span>流量少</span><span>流量多</span></div>
+        </div>
+
+        <div class="ctrl">
+          <label>每天使用时长 <b id="labHours">5.0 小时</b></label>
+          <input type="range" id="hours" min="5" max="120" step="5" value="50">
+          <div class="scale"><span>0.5 h</span><span>12 h</span></div>
+        </div>
+
+        <div class="ctrl">
+          <label>在线课程时长 <b id="labCourse">1.0 小时</b></label>
+          <input type="range" id="course" min="0" max="60" step="5" value="10">
+          <div class="scale"><span>0 h</span><span>6 h</span></div>
+        </div>
+
+        <div class="ctrl wifi">
+          <div>
+            <label style="margin:0">连接 WiFi</label>
+            <small style="color:var(--ink-3);font-size:11px">连上后走 WiFi，蜂窝流量减少</small>
+          </div>
+          <label class="switch"><input type="checkbox" id="wifi"><span class="slider"></span></label>
+        </div>
+
+        <div class="ctrl" style="border-top:1px solid var(--line);padding-top:16px;margin-top:22px">
+          <label>训练轮数 <b id="labEpochs">800</b></label>
+          <input type="range" id="epochs" min="200" max="2000" step="100" value="800">
+        </div>
+        <button class="btn btn-primary" id="trainBtn" style="width:100%">重新训练模型</button>
+        <small style="display:block;margin-top:9px;color:var(--ink-3);font-size:11px">改轮数后点一下，下面误差曲线会重新绘制。</small>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title"><i></i>预测结果 &amp; 实时图像</h3>
+
+        <div class="predict-box">
+          <div class="cap">模型预测今日流量</div>
+          <div class="num" id="predNum">—</div>
+          <div class="unit">MB · 手机蜂窝流量</div>
+        </div>
+
+        <div class="charts">
+          <div class="chart">
+            <h4>① 换不同 App</h4>
+            <canvas id="c0" width="360" height="180"></canvas>
+            <div class="note">圆点 = 当前选择</div>
+          </div>
+          <div class="chart">
+            <h4>② 使用时长的影响</h4>
+            <canvas id="c1" width="360" height="180"></canvas>
+            <div class="note">圆点 = 当前时长</div>
+          </div>
+          <div class="chart">
+            <h4>③ 网课时长的影响</h4>
+            <canvas id="c2" width="360" height="180"></canvas>
+            <div class="note">圆点 = 当前网课时长</div>
+          </div>
+          <div class="chart">
+            <h4>④ 连不连 WiFi</h4>
+            <canvas id="c3" width="360" height="180"></canvas>
+            <div class="note">圆点 = 当前状态</div>
+          </div>
+        </div>
+
+        <div class="loss-row">
+          <div>
+            <canvas id="lossCanvas" width="720" height="170"></canvas>
+            <div class="note" style="font-size:11px;color:var(--ink-3);text-align:center">训练误差下降曲线（越往下越准）</div>
+          </div>
+          <div class="train-box">
+            <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)">最终误差</div>
+            <div class="train-value" id="rmse">— MB</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>陈蔡谦 · 2662404030 · 苏州大学 · 人工智能概论 2026 秋</span>
+    <span><a href="index.html">← 返回首页</a> · <a href="agent.html">作业 1</a> · <a href="mlp.html">作业 2 说明</a> · <a href="face.html">作业 3</a> · <a href="traffic_mlp.py" download>Python 代码</a></span>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+
+<script>
+/* ==================== 1. 小工具 ==================== */
+function mulberry32(seed){
+  return function(){ seed|=0; seed=seed+0x6D2B79F5|0;
+    let t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296; };
+}
+function randn(rng){
+  let u=0,v=0; while(u===0)u=rng(); while(v===0)v=rng();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+
+const FEATS = [
+  {name:"App 类型", min:0, max:4},
+  {name:"使用时长(h)", min:0.5, max:12},
+  {name:"网课时长(h)", min:0, max:6},
+  {name:"WiFi", min:0, max:1}
+];
+const APP_NAMES = ["微信（聊天）","抖音（短视频）","B站（视频）","在线课程 App","游戏"];
+const APP_RATE = [30, 180, 150, 220, 100];
+
+/* ==================== 2. 造例子 ==================== */
+function makeData(n){
+  const rng = mulberry32(42);
+  const X=[], y=[];
+  for(let i=0;i<n;i++){
+    const app = Math.floor(rng()*5);
+    const hours = 0.5 + rng()*11.5;
+    const course = rng()*6;
+    const wifi = rng()<0.5 ? 1 : 0;
+    let traffic = APP_RATE[app]*hours + 100*course + 25*course*hours/12;
+    traffic = traffic * (wifi ? 0.28 : 1) + randn(rng)*18;
+    traffic = Math.max(5, traffic);
+    X.push([app,hours,course,wifi]);
+    y.push([traffic]);
+  }
+  return {X,y};
+}
+
+/* ==================== 3. 标准化 ==================== */
+function standardize(mat){
+  const d = mat[0].length;
+  const mean = new Array(d).fill(0), std = new Array(d).fill(0);
+  for(const row of mat) for(let j=0;j<d;j++) mean[j]+=row[j];
+  for(let j=0;j<d;j++) mean[j]/=mat.length;
+  for(const row of mat) for(let j=0;j<d;j++) std[j]+=(row[j]-mean[j])**2;
+  for(let j=0;j<d;j++) std[j]=Math.sqrt(std[j]/mat.length)||1;
+  return {mean,std, apply:(row)=>row.map((v,j)=>(v-mean[j])/std[j])};
+}
+
+/* ==================== 4. 训练 MLP ==================== */
+let net=null, xs=null, ys=null, lossHistory=[];
+
+function train(epochs){
+  const {X,y} = makeData(400);
+  xs = standardize(X);
+  ys = standardize(y.map(r=>[r[0]]));
+  const Xs = X.map(r=>xs.apply(r));
+  const Ys = y.map(r=>ys.apply([r[0]])[0]);
+
+  const rng = mulberry32(7);
+  const H = 16;
+  let W1 = Array.from({length:4},()=>Array.from({length:H},()=>randn(rng)*Math.sqrt(2/4)));
+  let b1 = new Array(H).fill(0);
+  let W2 = Array.from({length:H},()=>[randn(rng)*Math.sqrt(2/H)]);
+  let b2 = [0];
+  const lr = 0.005;
+
+  lossHistory=[];
+  for(let ep=0;ep<epochs;ep++){
+    let sum=0;
+    for(let i=0;i<Xs.length;i++){
+      const x=Xs[i], t=Ys[i];
+      const z1=new Array(H).fill(0);
+      for(let h=0;h<H;h++){ let s=b1[h]; for(let j=0;j<4;j++) s+=x[j]*W1[j][h]; z1[h]=s; }
+      const a1=z1.map(z=>z>0?z:0);
+      let p=b2[0]; for(let h=0;h<H;h++) p+=a1[h]*W2[h][0];
+
+      const d=2*(p-t); sum+=d*d;
+      const dz1=z1.map((z,h)=>d*W2[h][0]*(z>0?1:0));
+      for(let h=0;h<H;h++){
+        W2[h][0]-=lr*a1[h]*d;
+        b1[h]-=lr*dz1[h];
+        for(let j=0;j<4;j++) W1[j][h]-=lr*x[j]*dz1[h];
+      }
+      b2[0]-=lr*d;
+    }
+    lossHistory.push((sum/Xs.length)*ys.std[0]**2);
+  }
+  net={W1,b1,W2,b2,H};
+}
+
+function predict(row){
+  const x=xs.apply(row);
+  const z1=new Array(net.H).fill(0);
+  for(let h=0;h<net.H;h++){ let s=net.b1[h]; for(let j=0;j<4;j++) s+=x[j]*net.W1[j][h]; z1[h]=s; }
+  const a1=z1.map(z=>z>0?z:0);
+  let p=net.b2[0]; for(let h=0;h<net.H;h++) p+=a1[h]*net.W2[h][0];
+  return Math.max(0, p*ys.std[0]+ys.mean[0]);
+}
+
+/* ==================== 5. 画图 ==================== */
+function drawLine(canvas, points, opts){
+  const ctx=canvas.getContext("2d"), w=canvas.width, h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const pad={l:12,r:12,t:10,b:22};
+  const iw=w-pad.l-pad.r, ih=h-pad.t-pad.b;
+  ctx.fillStyle="#fbfdfc"; ctx.fillRect(pad.l,pad.t,iw,ih);
+  ctx.strokeStyle="#e4ece8"; ctx.lineWidth=1;
+  for(let i=1;i<4;i++){ const y=pad.t+ih*i/4; ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+iw,y); ctx.stroke(); }
+
+  const vals=points.map(p=>p.y);
+  const lo=Math.min(...vals), hi=Math.max(...vals), span=Math.max(hi-lo,1);
+  const X=i=>pad.l+iw*i/Math.max(points.length-1,1);
+  const Y=v=>pad.t+ih*(0.92-0.84*(v-lo)/span);
+
+  ctx.strokeStyle="#0f766e"; ctx.lineWidth=2.4;
+  ctx.beginPath(); points.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.y)):ctx.moveTo(X(i),Y(p.y))); ctx.stroke();
+
+  if(opts.marker!=null){
+    const idx=Math.round(opts.marker*(points.length-1));
+    ctx.fillStyle="#b07a20"; ctx.beginPath(); ctx.arc(X(idx),Y(points[idx].y),6,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+  }
+  ctx.fillStyle="#8a9a93"; ctx.font="11px sans-serif";
+  ctx.textAlign="left"; ctx.fillText(opts.xLeft||"",pad.l,h-5);
+  ctx.textAlign="right"; ctx.fillText(opts.xRight||"",pad.l+iw,h-5);
+  ctx.textAlign="center"; ctx.fillText(Math.round(hi)+" MB",w/2,pad.t+10);
+}
+
+function drawAll(){
+  const row=[
+    Number(document.getElementById("app").value),
+    Number(document.getElementById("hours").value)/10,
+    Number(document.getElementById("course").value)/10,
+    document.getElementById("wifi").checked?1:0
+  ];
+  for(let f=0;f<4;f++){
+    const F=FEATS[f], pts=[];
+    for(let k=0;k<=40;k++){
+      const v=F.min+(F.max-F.min)*k/40;
+      const r=row.slice(); r[f]=v;
+      pts.push({y:predict(r)});
+    }
+    const frac=(row[f]-F.min)/(F.max-F.min);
+    const left=f===0?"微信":f===1?"0.5h":f===2?"0h":"未连接";
+    const right=f===0?"游戏":f===1?"12h":f===2?"6h":"已连接";
+    drawLine(document.getElementById("c"+f),pts,{marker:frac,xLeft:left,xRight:right});
+  }
+  document.getElementById("predNum").textContent=predict(row).toFixed(0);
+}
+
+function drawLoss(){
+  const c=document.getElementById("lossCanvas"), ctx=c.getContext("2d");
+  const w=c.width,h=c.height,pad={l:12,r:12,t:12,b:22},iw=w-pad.l-pad.r,ih=h-pad.t-pad.b;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle="#fbfdfc"; ctx.fillRect(pad.l,pad.t,iw,ih);
+  const logs=lossHistory.map(v=>Math.log10(Math.max(v,1)));
+  const lo=Math.min(...logs),hi=Math.max(...logs),span=Math.max(hi-lo,.001);
+  const X=i=>pad.l+iw*i/Math.max(lossHistory.length-1,1);
+  const Y=v=>pad.t+ih*(1-(Math.log10(Math.max(v,1))-lo)/span);
+  ctx.strokeStyle="#0f766e";ctx.lineWidth=2.4;ctx.beginPath();
+  lossHistory.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));ctx.stroke();
+  ctx.fillStyle="#8a9a93";ctx.font="11px sans-serif";
+  ctx.fillText("开始训练",pad.l,h-5);
+  ctx.textAlign="right";ctx.fillText("训练结束",pad.l+iw,h-5);
+}
+
+/* ==================== 6. 绑定交互 ==================== */
+function updateLabels(){
+  document.getElementById("labApp").textContent=APP_NAMES[Number(document.getElementById("app").value)];
+  document.getElementById("labHours").textContent=(Number(document.getElementById("hours").value)/10).toFixed(1)+" 小时";
+  document.getElementById("labCourse").textContent=(Number(document.getElementById("course").value)/10).toFixed(1)+" 小时";
+  document.getElementById("labEpochs").textContent=document.getElementById("epochs").value;
+}
+function refresh(){ updateLabels(); if(net) drawAll(); }
+
+["app","hours","course","epochs","wifi"].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener("input",refresh);
+  el.addEventListener("change",refresh);
+});
+
+document.getElementById("trainBtn").addEventListener("click",()=>{
+  const btn=document.getElementById("trainBtn");
+  btn.textContent="训练中…"; btn.disabled=true;
+  setTimeout(()=>{
+    train(Number(document.getElementById("epochs").value));
+    drawLoss(); drawAll();
+    document.getElementById("rmse").textContent=Math.sqrt(lossHistory[lossHistory.length-1]).toFixed(0)+" MB";
+    btn.textContent="重新训练模型"; btn.disabled=false;
+  },30);
+});
+
+train(800);
+drawLoss(); drawAll();
+document.getElementById("rmse").textContent=Math.sqrt(lossHistory[lossHistory.length-1]).toFixed(0)+" MB";
+
+const toTop=document.getElementById("toTop");
+window.addEventListener("scroll",()=>toTop.classList.toggle("show",window.scrollY>300));
+toTop.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+</script>
+
+</body>
+</html>

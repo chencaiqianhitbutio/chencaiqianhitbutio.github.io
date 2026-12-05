@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第三次作业 · 分块人脸识别系统 | 陈蔡谦</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">跳到正文</a>
+
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">✦</span>
+      <span>我的课程作业 <small>AI 概论 · 2026 秋</small></span>
+    </a>
+    <nav class="nav-links" aria-label="站内导航">
+      <a href="index.html">首页</a>
+      <a href="agent.html">作业 1</a>
+      <a href="experiment.html">作业 2 · 实验</a>
+      <a href="mlp.html">作业 2 · 说明</a>
+      <a class="active" href="face.html">作业 3</a>
+    </nav>
+    <div class="nav-actions"><a class="btn btn-ghost btn-sm" href="index.html">← 返回首页</a></div>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <section class="detail-hero">
+    <div class="container">
+      <div class="crumb"><a href="index.html">首页</a> / 第三次作业 · 分块人脸识别系统</div>
+      <h1>分块人脸识别系统</h1>
+      <p>把人脸切成不同大小的网格，比较 <strong>整图 / 2×2 / 3×3 / 4×4 / 5×5 / 8×8</strong> 六种分块策略在<strong>识别耗时、误匹配率、漏匹配率</strong>上的差异。下面可以亲手拖动阈值，看误差怎么变。</p>
+      <div class="meta-row">
+        <span class="tag teal">人脸识别</span>
+        <span class="tag teal">多分块对比</span>
+        <span class="tag">FAR / FRR</span>
+        <span class="tag">纯 numpy 实现</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="container prose">
+
+    <div class="block">
+      <h2><span class="num">1</span>实验任务</h2>
+      <p>这次做一个完整的人脸识别系统：先给每个人建立注册模板，再来一张新照片，判断它是谁（或拒绝）。核心问题是——<strong>把脸切成多少块来提取特征最合适？</strong></p>
+      <ul>
+        <li><strong>多种分块：</strong>把 40×40 的人脸切成 g×g 网格，每块取平均灰度，得到 g×g 维特征，相当于不同粒度的"降采样人脸"。</li>
+        <li><strong>三项指标：</strong>识别耗时（单张毫秒）、误匹配率 FAR（冒名者被误认）、漏匹配率 FRR（本人被误拒）。</li>
+        <li><strong>数据：</strong>程序生成 12 人 × 10 张共 120 张模拟人脸，每人前 6 张注册、后 4 张测试，共 48 次测试。</li>
+      </ul>
+      <div class="callout">真实项目只需把脚本里的 faces / labels 换成你采集的人脸灰度矩阵，后面的分块、比对、评估代码完全不用改。</div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">2</span>交互实验：拖动阈值看误差变化</h2>
+      <p>阈值越高，系统越"严格"：不容易认错别人（FAR 降），但也越容易把自己人挡在外面（FRR 升）。选一个分块策略，拖动滑块观察这个权衡。</p>
+      <div class="tool" style="margin-top:14px">
+        <div class="panel">
+          <h3 class="panel-title"><i></i>调节</h3>
+          <div class="ctrl">
+            <label>分块策略 <b id="labGrid">3×3</b></label>
+            <select id="grid">
+              <option value="0">整图 1×1（最快）</option>
+              <option value="1">2×2</option>
+              <option value="2" selected>3×3</option>
+              <option value="3">4×4</option>
+              <option value="4">5×5</option>
+              <option value="5">8×8（最细）</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>判定阈值 <b id="labTh">0.990</b></label>
+            <input type="range" id="th" min="800" max="1000" step="1" value="990">
+            <div class="scale"><span>宽松 0.80</span><span>严格 1.00</span></div>
+          </div>
+          <button class="btn btn-primary" id="resetBtn" style="width:100%">恢复默认阈值</button>
+          <small style="display:block;margin-top:9px;color:var(--ink-3);font-size:11px">默认阈值 0.990，与报告中的对照实验一致。</small>
+        </div>
+        <div class="panel">
+          <h3 class="panel-title"><i></i>实时结果</h3>
+          <div class="metric-grid">
+            <div class="metric"><b id="mFAR">—</b><span>误匹配率 FAR</span></div>
+            <div class="metric"><b id="mFRR">—</b><span>漏匹配率 FRR</span></div>
+            <div class="metric"><b id="mTime">—</b><span>单张耗时 ms</span></div>
+            <div class="metric"><b id="mAcc">—</b><span>识别准确率</span></div>
+          </div>
+          <canvas id="scoreCanvas" width="720" height="230" style="width:100%;height:auto;display:block;margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#fbfdfc"></canvas>
+          <div class="note" style="font-size:11px;color:var(--ink-3);text-align:center">青点 = 本人相似度　橙点 = 冒名者相似度　竖线 = 当前阈值</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">3</span>分块策略对照结果</h2>
+      <p>在默认阈值 0.990 下，六种策略的实测数据如下（准确率均达 100%，差异体现在误匹配和耗时上）：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>分块策略</th><th>准确率</th><th>误匹配率 FAR</th><th>漏匹配率 FRR</th><th>单张耗时</th></tr></thead>
+          <tbody>
+            <tr><td>整图 1×1</td><td>100%</td><td>41.7%</td><td>0%</td><td>0.035 ms</td></tr>
+            <tr><td>2×2</td><td>100%</td><td>35.4%</td><td>0%</td><td>0.039 ms</td></tr>
+            <tr><td><strong>3×3</strong></td><td>100%</td><td><strong>0%</strong></td><td>0%</td><td>0.041 ms</td></tr>
+            <tr><td>4×4</td><td>100%</td><td>0%</td><td>0%</td><td>0.078 ms</td></tr>
+            <tr><td>5×5</td><td>100%</td><td>0%</td><td>0%</td><td>0.075 ms</td></tr>
+            <tr><td>8×8</td><td>100%</td><td>0%</td><td>0%</td><td>0.165 ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="figure-card" style="margin-top:16px"><img src="assets/img/face_accuracy.svg" alt="各分块策略识别准确率"><figcaption>六种分块策略的识别准确率对比。</figcaption></div>
+      <div class="figure-card" style="margin-top:16px"><img src="assets/img/face_far.svg" alt="误匹配率对比"><figcaption>误匹配率 FAR：整图与 2×2 明显偏高，3×3 起降到 0。</figcaption></div>
+      <div class="figure-card" style="margin-top:16px"><img src="assets/img/face_time.svg" alt="识别耗时对比"><figcaption>单张识别耗时随分块数增加而上升。</figcaption></div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">4</span>结果分析</h2>
+      <ul>
+        <li><strong>分块越细，误匹配越少：</strong>整图只保留平均亮度，两个人脸"整体差不多"就容易认错，FAR 高达 41.7%；切到 3×3 后眼睛、嘴巴的位置差异被保留下来，FAR 直接降到 0。</li>
+        <li><strong>耗时的代价：</strong>8×8 要处理 64 个块，单张耗时 0.165 ms，是整图 0.035 ms 的约 4.7 倍。块越多，特征提取和比对越慢。</li>
+        <li><strong>最优选择：</strong>3×3 是甜点——FAR 已经降到 0，耗时只比整图多 0.006 ms。再细分（4×4 以上）识别效果不再提升，只是白白变慢。</li>
+        <li><strong>阈值的权衡：</strong>把阈值调低，FAR 会上升但 FRR 下降；调高则相反。真实系统要按场景选：门禁安全优先调高阈值，日常解锁体验优先调低。</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">5</span>完整代码（带中文注释）</h2>
+      <p>纯 numpy 实现，无需 OpenCV。运行 <code>python face_recognition.py</code> 即可复现上表数据，并导出网页交互用的 <code>face_data.json</code> 和三张矢量图。</p>
+      <div class="code-wrap">
+        <div class="code-toolbar"><span class="code-dots"><i></i><i></i><i></i></span><span>face_recognition.py</span></div>
+        <pre><code># -*- coding: utf-8 -*-
+"""
+第三次作业：分块人脸识别系统
+用纯 numpy 实现多种分块策略，比较：识别耗时、误匹配率(FAR)、漏匹配率(FRR)
+运行：python face_recognition.py
+"""
+import json                                  # 导出网页交互需要的分数数据
+import time                                  # 统计识别耗时
+import numpy as np                           # 图像与向量计算
+
+# ==================== 1. 参数区（想调实验只改这里）====================
+SEED = 7                                     # 随机种子，保证结果可复现
+N_PERSON = 12                                # 人数
+N_IMG = 10                                   # 每人图像数（前 6 张注册，后 4 张测试）
+IMG_SIZE = 40                                # 人脸图像尺寸 40x40
+REGISTER_N = 6                               # 每人用于注册的图像数
+BLOCKS = [1, 2, 3, 4, 5, 8]                  # 分块策略：g×g 网格
+THRESHOLD = 0.99                             # 判定为同一人的相似度阈值（调它看 FAR/FRR 权衡）
+RNG = np.random.default_rng(SEED)
+
+# ==================== 2. 生成模拟人脸数据集 ====================
+# 真实项目：把 faces/labels 换成自己采集的人脸图（40x40 灰度矩阵）即可，后续代码不用改
+# 先固定每个人的"长相参数"：同一个人 10 张图共用这套参数，只叠加表情和噪声
+PERSON = {
+    "base": RNG.uniform(0.3, 0.9, size=(N_PERSON, 3)),       # 脸部/眼睛/嘴巴亮度
+    "eye_dx": RNG.integers(3, 12, size=N_PERSON),            # 眼距
+    "eye_y": RNG.integers(10, 22, size=N_PERSON),            # 眼睛高度
+    "mouth_y": RNG.integers(24, 35, size=N_PERSON),          # 嘴巴高度
+    "face_w": RNG.integers(9, 18, size=N_PERSON),            # 脸宽
+}
+
+def make_face(pid, rng):
+    """画一张 40x40 模拟人脸：用该人固定长相，叠加表情宽窄与拍摄噪声"""
+    base = PERSON["base"][pid]
+    eye_dx, eye_y = PERSON["eye_dx"][pid], PERSON["eye_y"][pid]
+    mouth_y, face_w = PERSON["mouth_y"][pid], PERSON["face_w"][pid]
+    img = np.zeros((IMG_SIZE, IMG_SIZE), dtype=float)
+    cy, cx = IMG_SIZE // 2, IMG_SIZE // 2
+    yy, xx = np.mgrid[0:IMG_SIZE, 0:IMG_SIZE]
+    ellipse = ((xx - cx) / face_w) ** 2 + ((yy - cy) / (face_w + 4)) ** 2 &lt;= 1
+    img[ellipse] = base[0]
+    for ex in (cx - eye_dx, cx + eye_dx):
+        eye = ((xx - ex) / 3) ** 2 + ((yy - eye_y) / 2) ** 2 &lt;= 1
+        img[eye] = base[1] * 0.25
+    # 嘴巴宽度随表情略有变化，制造"同一个人的不同照片"
+    mouth = (abs(yy - mouth_y) &lt;= 1) &amp; (abs(xx - cx) &lt;= 4 + (rng.random() - 0.5) * 2)
+    img[mouth] = base[2] * 0.4
+    img += rng.normal(0, 0.008, img.shape)                   # 拍摄噪声
+    return np.clip(img, 0, 1)
+
+faces, labels = [], []
+for pid in range(N_PERSON):
+    for i in range(N_IMG):
+        faces.append(make_face(pid, RNG))
+        labels.append(pid)
+faces = np.array(faces)
+labels = np.array(labels)
+
+all_idx = np.arange(len(labels))
+reg_idx = [i for i in all_idx if i % N_IMG &lt; REGISTER_N]     # 前 6 张注册
+test_idx = [i for i in all_idx if i % N_IMG &gt;= REGISTER_N]    # 后 4 张测试
+reg_faces, reg_labels = faces[reg_idx], labels[reg_idx]
+test_faces, test_labels = faces[test_idx], labels[test_idx]
+
+# ==================== 3. 分块特征提取 ====================
+def block_feature(img, g):
+    """把图像切成 g×g 块，每块取平均灰度 → 得到 g×g 维向量，相当于把人脸降采样
+    分块越细，保留的五官位置信息越多，区分度越强"""
+    h, w = img.shape
+    bh, bw = h // g, w // g
+    return np.array([img[i*bh:(i+1)*bh, j*bw:(j+1)*bw].mean()
+                     for i in range(g) for j in range(g)])
+
+def similarity(a, b):
+    """用归一化欧氏距离转相似度：越像 → 距离越小 → 相似度越接近 1"""
+    dist = np.linalg.norm(a - b) / np.sqrt(len(a))
+    return 1.0 / (1.0 + dist)
+
+def build_templates(g):
+    """注册阶段：每个人取 6 张注册图的特征均值作为模板"""
+    return {p: np.mean([block_feature(faces[i], g) for i in reg_idx if labels[i] == p], axis=0)
+            for p in range(N_PERSON)}
+
+def recognize(img, templates, g, threshold):
+    """识别一张图：返回 (判定标签, 与最佳模板相似度, 耗时ms)"""
+    t0 = time.perf_counter()
+    feat = block_feature(img, g)               # 分块特征提取
+    keys = list(templates.keys())
+    sims = np.array([similarity(feat, templates[k]) for k in keys])   # 与所有模板比对
+    best = int(np.argmax(sims))
+    sim = float(sims[best])
+    elapsed = (time.perf_counter() - t0) * 1000
+    pred = keys[best] if sim &gt;= threshold else -1   # -1 = 拒绝，没找到匹配的人
+    return pred, sim, elapsed
+
+# ==================== 4. 跑对照实验 ====================
+results = []
+for g in BLOCKS:
+    templates = build_templates(g)
+    pos_sim, neg_sim, times = [], [], []
+    for f, lab in zip(test_faces, test_labels):
+        feat = block_feature(f, g)
+        pred, sim, ms = recognize(f, templates, g, THRESHOLD)
+        times.append(ms)
+        pos_sim.append(float(similarity(feat, templates[lab])))                    # 本人：正样本分数
+        neg_sim.append(max(float(similarity(feat, templates[k])) for k in templates if k != lab))  # 最像的别人：负样本分数
+    n = len(test_labels)
+    # 标准定义：FAR=冒名者分数≥阈值被误收；FRR=本人分数&lt;阈值被误拒
+    fa = sum(s &gt;= THRESHOLD for s in neg_sim)
+    fr = sum(s &lt; THRESHOLD for s in pos_sim)
+    correct = sum(1 for a, b in zip(pos_sim, neg_sim) if a &gt;= THRESHOLD and a &gt; b)
+    results.append({
+        "g": g,
+        "acc": round(correct / n, 4),
+        "far": round(fa / n, 4),
+        "frr": round(fr / n, 4),
+        "time": round(float(np.mean(times)), 4),
+        "pos_sim": [round(x, 4) for x in pos_sim],
+        "neg_sim": [round(x, 4) for x in neg_sim],
+    })
+
+print("分块策略对照（阈值=%.2f，注册 %d 人 × %d 张，测试 %d 张）" % (THRESHOLD, N_PERSON, REGISTER_N, len(test_labels)))
+print(f"{'分块':&lt;8}{'准确率':&lt;10}{'误匹配FAR':&lt;12}{'漏匹配FRR':&lt;12}{'耗时ms':&lt;10}")
+for r in results:
+    print(f"{str(r['g'])+'x'+str(r['g']):&lt;8}{r['acc']:&lt;10.3f}{r['far']:&lt;12.3f}{r['frr']:&lt;12.3f}{r['time']:&lt;10.4f}")
+
+# ==================== 5. 导出网页交互数据 ====================
+with open("face_data.json", "w", encoding="utf-8") as fp:
+    json.dump({"threshold": THRESHOLD, "results": results}, fp, ensure_ascii=False)
+print("已导出 face_data.json（网页拖阈值时实时重算 FAR / FRR）")
+
+# ==================== 6. 生成 SVG 矢量图 ====================
+def svg_bars(pairs, title, ymax, fmt="{:.3f}"):
+    """pairs: [(label, value), ...] 画横向柱状图"""
+    W, H, L, R, T, B = 620, 260, 74, 20, 34, 36
+    colors = ["#0f766e", "#14b8a6", "#5ebfae", "#8fd0c2", "#b7ddd3", "#d6ece5"]
+    parts = [f'&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img"&gt;',
+             f'&lt;rect width="{W}" height="{H}" fill="#fff"/&gt;',
+             f'&lt;text x="{L}" y="22" font-family="sans-serif" font-size="13" font-weight="bold" fill="#15231f"&gt;{title}&lt;/text&gt;']
+    n = len(pairs)
+    gap = (H - T - B) / n
+    for i, (lab, val) in enumerate(pairs):
+        y = T + i * gap + gap * 0.2
+        bh = gap * 0.6
+        bw = (W - L - R) * min(val / ymax, 1)
+        parts.append(f'&lt;text x="{L-8}" y="{y+bh*0.72:.1f}" font-family="sans-serif" font-size="11" fill="#4c5f58" text-anchor="end"&gt;{lab}&lt;/text&gt;')
+        parts.append(f'&lt;rect x="{L}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="4" fill="{colors[i%len(colors)]}"/&gt;')
+        parts.append(f'&lt;text x="{L+bw+6:.1f}" y="{y+bh*0.72:.1f}" font-family="sans-serif" font-size="10" fill="#8a9a93"&gt;{fmt.format(val)}&lt;/text&gt;')
+    parts.append('&lt;/svg&gt;')
+    return "".join(parts)
+
+svg_acc = svg_bars([(f"{r['g']}x{r['g']}", r["acc"]) for r in results], "不同分块策略的识别准确率", 1.0)
+svg_time = svg_bars([(f"{r['g']}x{r['g']}", r["time"]) for r in results], "单张识别耗时（ms）", max(r["time"] for r in results) * 1.25, "{:.3f} ms")
+svg_err = svg_bars([(f"{r['g']}x{r['g']}", r["far"]) for r in results], "误匹配率 FAR（阈值 0.98，越低越好）", max(max(r["far"] for r in results), 0.01) * 1.3)
+
+for name, content in [("face_accuracy.svg", svg_acc), ("face_time.svg", svg_time), ("face_far.svg", svg_err)]:
+    with open("assets/img/" + name, "w", encoding="utf-8") as fp:
+        fp.write(content)
+print("已生成 3 张矢量图：face_accuracy.svg / face_time.svg / face_far.svg")
+</code></pre>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>陈蔡谦 · 2662404030 · 苏州大学 · 人工智能概论 2026 秋</span>
+    <span><a href="index.html">← 返回首页</a> · <a href="agent.html">作业 1</a> · <a href="experiment.html">作业 2</a> · <a href="mlp.html">作业 2 说明</a></span>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+
+<script>
+/* 把 Python 实测导出的分数数据嵌入页面，拖动阈值时实时重算 FAR / FRR */
+const DATA = {
+ "threshold": 0.99,
+ "results": [
+  {
+   "g": 1,
+   "acc": 1.0,
+   "far": 0.4167,
+   "frr": 0.0,
+   "time": 0.0348,
+   "pos_sim": [
+    0.9986,
+    0.9987,
+    0.9989,
+    0.9999,
+    1.0,
+    0.9998,
+    0.9996,
+    0.9997,
+    1.0,
+    1.0,
+    0.9998,
+    0.9997,
+    1.0,
+    0.9998,
+    0.9999,
+    0.9999,
+    0.9999,
+    0.9999,
+    1.0,
+    0.9995,
+    0.9991,
+    0.9996,
+    0.9993,
+    0.9998,
+    0.9986,
+    0.9987,
+    0.9994,
+    0.9995,
+    0.9999,
+    0.9998,
+    0.9999,
+    0.9997,
+    0.9994,
+    0.9997,
+    0.9996,
+    0.9998,
+    0.9996,
+    0.9979,
+    0.9994,
+    0.998,
+    0.999,
+    0.9989,
+    0.9994,
+    0.9995,
+    0.9998,
+    0.9995,
+    0.9998,
+    0.9996
+   ],
+   "neg_sim": [
+    0.9418,
+    0.9417,
+    0.9415,
+    0.9405,
+    0.9936,
+    0.9934,
+    0.994,
+    0.9933,
+    0.9656,
+    0.9657,
+    0.9659,
+    0.9659,
+    0.9933,
+    0.9931,
+    0.9933,
+    0.9934,
+    0.995,
+    0.9952,
+    0.9951,
+    0.9946,
+    0.9413,
+    0.9402,
+    0.9412,
+    0.9404,
+    0.9769,
+    0.9767,
+    0.9749,
+    0.9751,
+    0.9937,
+    0.9934,
+    0.9934,
+    0.9939,
+    0.9945,
+    0.9948,
+    0.9948,
+    0.9949,
+    0.8455,
+    0.8474,
+    0.8454,
+    0.8473,
+    0.9817,
+    0.9816,
+    0.9832,
+    0.9832,
+    0.9825,
+    0.9832,
+    0.9829,
+    0.9831
+   ]
+  },
+  {
+   "g": 2,
+   "acc": 1.0,
+   "far": 0.3542,
+   "frr": 0.0,
+   "time": 0.0386,
+   "pos_sim": [
+    0.9982,
+    0.9982,
+    0.9985,
+    0.9996,
+    0.9998,
+    0.9996,
+    0.9996,
+    0.9996,
+    0.9998,
+    0.9997,
+    0.9997,
+    0.9996,
+    0.9998,
+    0.9995,
+    0.9998,
+    0.9998,
+    0.9996,
+    0.9998,
+    0.9996,
+    0.9991,
+    0.9983,
+    0.9994,
+    0.9986,
+    0.9996,
+    0.998,
+    0.9982,
+    0.999,
+    0.999,
+    0.9998,
+    0.9997,
+    0.9998,
+    0.9996,
+    0.9993,
+    0.9994,
+    0.9994,
+    0.9998,
+    0.9994,
+    0.9974,
+    0.9992,
+    0.9974,
+    0.9984,
+    0.9983,
+    0.9989,
+    0.9991,
+    0.9994,
+    0.9991,
+    0.9995,
+    0.9994
+   ],
+   "neg_sim": [
+    0.9418,
+    0.9417,
+    0.9415,
+    0.9405,
+    0.9915,
+    0.9917,
+    0.9918,
+    0.9914,
+    0.9643,
+    0.9644,
+    0.9645,
+    0.9646,
+    0.9898,
+    0.9901,
+    0.9898,
+    0.9897,
+    0.9946,
+    0.9946,
+    0.9947,
+    0.9938,
+    0.9413,
+    0.9401,
+    0.9412,
+    0.9404,
+    0.9767,
+    0.9765,
+    0.9745,
+    0.9745,
+    0.9917,
+    0.9915,
+    0.9916,
+    0.9917,
+    0.9939,
+    0.9941,
+    0.9941,
+    0.9944,
+    0.8455,
+    0.8473,
+    0.8454,
+    0.8472,
+    0.9812,
+    0.9812,
+    0.9822,
+    0.9823,
+    0.9819,
+    0.9823,
+    0.982,
+    0.9823
+   ]
+  },
+  {
+   "g": 3,
+   "acc": 1.0,
+   "far": 0.0,
+   "frr": 0.0,
+   "time": 0.0409,
+   "pos_sim": [
+    0.9964,
+    0.9961,
+    0.9964,
+    0.999,
+    0.9995,
+    0.9995,
+    0.9988,
+    0.9996,
+    0.9994,
+    0.9996,
+    0.9995,
+    0.9992,
+    0.9997,
+    0.9995,
+    0.9997,
+    0.9995,
+    0.9994,
+    0.9997,
+    0.9997,
+    0.9977,
+    0.9963,
+    0.9994,
+    0.9969,
+    0.9989,
+    0.996,
+    0.9964,
+    0.9982,
+    0.9974,
+    0.9997,
+    0.9995,
+    0.9995,
+    0.9992,
+    0.9988,
+    0.999,
+    0.9992,
+    0.9996,
+    0.9988,
+    0.9938,
+    0.9987,
+    0.9935,
+    0.9965,
+    0.9963,
+    0.9979,
+    0.9979,
+    0.9988,
+    0.9979,
+    0.998,
+    0.9985
+   ],
+   "neg_sim": [
+    0.9279,
+    0.928,
+    0.9278,
+    0.9274,
+    0.9777,
+    0.9776,
+    0.9771,
+    0.9775,
+    0.9532,
+    0.9533,
+    0.9535,
+    0.9537,
+    0.9743,
+    0.9744,
+    0.9744,
+    0.9747,
+    0.9745,
+    0.9745,
+    0.9744,
+    0.9745,
+    0.9277,
+    0.9271,
+    0.9276,
+    0.9272,
+    0.9661,
+    0.9662,
+    0.9634,
+    0.9632,
+    0.9773,
+    0.9775,
+    0.9773,
+    0.977,
+    0.9697,
+    0.9696,
+    0.97,
+    0.9701,
+    0.8357,
+    0.837,
+    0.8357,
+    0.8368,
+    0.9658,
+    0.9659,
+    0.9632,
+    0.9634,
+    0.9568,
+    0.9564,
+    0.9564,
+    0.9562
+   ]
+  },
+  {
+   "g": 4,
+   "acc": 1.0,
+   "far": 0.0,
+   "frr": 0.0,
+   "time": 0.0777,
+   "pos_sim": [
+    0.9967,
+    0.9962,
+    0.9967,
+    0.9989,
+    0.9994,
+    0.9994,
+    0.9988,
+    0.9994,
+    0.9995,
+    0.9993,
+    0.999,
+    0.9992,
+    0.9992,
+    0.9993,
+    0.9994,
+    0.9991,
+    0.9992,
+    0.9995,
+    0.9994,
+    0.9979,
+    0.997,
+    0.9991,
+    0.997,
+    0.9994,
+    0.9964,
+    0.9967,
+    0.9981,
+    0.9978,
+    0.9993,
+    0.9993,
+    0.9994,
+    0.9993,
+    0.9988,
+    0.9991,
+    0.9991,
+    0.9993,
+    0.9985,
+    0.9945,
+    0.9985,
+    0.9946,
+    0.9966,
+    0.9966,
+    0.9982,
+    0.9981,
+    0.999,
+    0.998,
+    0.9983,
+    0.9982
+   ],
+   "neg_sim": [
+    0.9134,
+    0.9139,
+    0.9134,
+    0.9115,
+    0.9788,
+    0.9789,
+    0.9783,
+    0.9788,
+    0.9496,
+    0.9498,
+    0.9498,
+    0.9502,
+    0.9526,
+    0.9526,
+    0.9527,
+    0.9527,
+    0.9698,
+    0.9697,
+    0.9698,
+    0.9695,
+    0.9111,
+    0.912,
+    0.911,
+    0.912,
+    0.9661,
+    0.9661,
+    0.9645,
+    0.9647,
+    0.9784,
+    0.9784,
+    0.9784,
+    0.9787,
+    0.9493,
+    0.9492,
+    0.9496,
+    0.9497,
+    0.8368,
+    0.8385,
+    0.8367,
+    0.8384,
+    0.9661,
+    0.966,
+    0.9644,
+    0.9647,
+    0.9483,
+    0.9474,
+    0.9478,
+    0.9475
+   ]
+  },
+  {
+   "g": 5,
+   "acc": 1.0,
+   "far": 0.0,
+   "frr": 0.0,
+   "time": 0.0754,
+   "pos_sim": [
+    0.9968,
+    0.9966,
+    0.997,
+    0.9991,
+    0.9989,
+    0.9988,
+    0.9986,
+    0.9991,
+    0.9993,
+    0.9992,
+    0.9992,
+    0.9991,
+    0.9991,
+    0.9994,
+    0.9992,
+    0.9991,
+    0.9992,
+    0.9995,
+    0.9992,
+    0.9983,
+    0.9961,
+    0.999,
+    0.996,
+    0.9988,
+    0.9964,
+    0.9968,
+    0.9982,
+    0.9979,
+    0.9993,
+    0.9993,
+    0.9992,
+    0.999,
+    0.9985,
+    0.9989,
+    0.9988,
+    0.9989,
+    0.9985,
+    0.9947,
+    0.9987,
+    0.9949,
+    0.9967,
+    0.9968,
+    0.9982,
+    0.9982,
+    0.9985,
+    0.9976,
+    0.9977,
+    0.9981
+   ],
+   "neg_sim": [
+    0.9078,
+    0.9076,
+    0.9079,
+    0.9091,
+    0.9654,
+    0.9653,
+    0.9646,
+    0.9653,
+    0.9473,
+    0.9474,
+    0.9476,
+    0.9479,
+    0.9463,
+    0.9469,
+    0.9467,
+    0.9465,
+    0.9621,
+    0.9621,
+    0.9622,
+    0.9614,
+    0.8928,
+    0.8933,
+    0.8928,
+    0.8934,
+    0.9636,
+    0.9636,
+    0.961,
+    0.9611,
+    0.9648,
+    0.9648,
+    0.9652,
+    0.9648,
+    0.961,
+    0.9609,
+    0.9612,
+    0.9607,
+    0.8304,
+    0.832,
+    0.8302,
+    0.832,
+    0.9633,
+    0.9634,
+    0.9609,
+    0.9612,
+    0.9467,
+    0.9459,
+    0.9464,
+    0.9462
+   ]
+  },
+  {
+   "g": 8,
+   "acc": 1.0,
+   "far": 0.0,
+   "frr": 0.0,
+   "time": 0.1647,
+   "pos_sim": [
+    0.9934,
+    0.9931,
+    0.9934,
+    0.9981,
+    0.9987,
+    0.9986,
+    0.9979,
+    0.9986,
+    0.9989,
+    0.9987,
+    0.9986,
+    0.9989,
+    0.9988,
+    0.9988,
+    0.9987,
+    0.9987,
+    0.9986,
+    0.9987,
+    0.9988,
+    0.9956,
+    0.9938,
+    0.9983,
+    0.994,
+    0.998,
+    0.9926,
+    0.9931,
+    0.9963,
+    0.9957,
+    0.9989,
+    0.9989,
+    0.9988,
+    0.9987,
+    0.9981,
+    0.9983,
+    0.9982,
+    0.9984,
+    0.9976,
+    0.9918,
+    0.9977,
+    0.9917,
+    0.9931,
+    0.9936,
+    0.9963,
+    0.9962,
+    0.9977,
+    0.9961,
+    0.9963,
+    0.9962
+   ],
+   "neg_sim": [
+    0.8759,
+    0.8756,
+    0.8761,
+    0.8765,
+    0.9594,
+    0.9593,
+    0.9588,
+    0.9596,
+    0.9382,
+    0.9383,
+    0.9383,
+    0.9387,
+    0.9351,
+    0.9351,
+    0.9353,
+    0.9352,
+    0.9561,
+    0.9561,
+    0.956,
+    0.9555,
+    0.8722,
+    0.8733,
+    0.872,
+    0.8735,
+    0.9619,
+    0.9618,
+    0.9587,
+    0.9587,
+    0.9591,
+    0.959,
+    0.9591,
+    0.959,
+    0.9416,
+    0.942,
+    0.9422,
+    0.9423,
+    0.8198,
+    0.8207,
+    0.8197,
+    0.8207,
+    0.9615,
+    0.9615,
+    0.9584,
+    0.9588,
+    0.9419,
+    0.9422,
+    0.9425,
+    0.9424
+   ]
+  }
+ ]
+};
+
+function currentResult(){
+  const idx = Number(document.getElementById("grid").value);
+  return DATA.results[idx];
+}
+function pct(x){ return (x*100).toFixed(1) + "%"; }
+
+/* 画相似度散点：本人 vs 冒名者，并标出阈值线 */
+function drawScores(result, th){
+  const c = document.getElementById("scoreCanvas"), ctx = c.getContext("2d");
+  const w=c.width,h=c.height,pad={l:40,r:14,t:14,b:30};
+  const iw=w-pad.l-pad.r, ih=h-pad.t-pad.b;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle="#fbfdfc"; ctx.fillRect(pad.l,pad.t,iw,ih);
+  // 纵轴：本人 / 冒名者两行
+  const Y = row => pad.t + ih*(row===0?0.28:0.72);
+  ctx.strokeStyle="#e4ece8"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,Y(0)); ctx.lineTo(pad.l+iw,Y(0));
+  ctx.moveTo(pad.l,Y(1)); ctx.lineTo(pad.l+iw,Y(1)); ctx.stroke();
+  const X = v => pad.l + iw*Math.max(0,Math.min(1,(v-0.75)/0.25));
+  // 画点：本人青色，冒名者橙色
+  result.pos_sim.forEach(v=>{ ctx.fillStyle="#0f766e"; ctx.globalAlpha=.75;
+    ctx.beginPath(); ctx.arc(X(v),Y(0)+(Math.random()-.5)*10,3,0,Math.PI*2); ctx.fill(); });
+  result.neg_sim.forEach(v=>{ ctx.fillStyle="#c17b2e"; ctx.globalAlpha=.75;
+    ctx.beginPath(); ctx.arc(X(v),Y(1)+(Math.random()-.5)*10,3,0,Math.PI*2); ctx.fill(); });
+  ctx.globalAlpha=1;
+  // 阈值竖线
+  ctx.strokeStyle="#b07a20"; ctx.lineWidth=2; ctx.setLineDash([5,4]);
+  ctx.beginPath(); ctx.moveTo(X(th),pad.t); ctx.lineTo(X(th),pad.t+ih); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle="#8a9a93"; ctx.font="11px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("0.75",pad.l,h-8); ctx.fillText("0.88",pad.l+iw*0.52,h-8); ctx.fillText("1.00",pad.l+iw,h-8);
+  ctx.textAlign="left"; ctx.fillStyle="#4c5f58"; ctx.font="11px sans-serif";
+  ctx.fillText("本人",4,Y(0)+4); ctx.fillText("冒名者",4,Y(1)+4);
+  ctx.fillStyle="#b07a20"; ctx.textAlign="center"; ctx.fillText("阈值 "+th.toFixed(3),X(th),pad.t+10);
+}
+
+function refresh(){
+  const r = currentResult();
+  const th = Number(document.getElementById("th").value)/1000;
+  document.getElementById("labGrid").textContent = r.g+"×"+r.g;
+  document.getElementById("labTh").textContent = th.toFixed(3);
+  // FAR=冒名者分数≥阈值；FRR=本人分数<阈值
+  const far = r.neg_sim.filter(v=>v>=th).length/r.neg_sim.length;
+  const frr = r.pos_sim.filter(v=>v<th).length/r.pos_sim.length;
+  const acc = r.pos_sim.filter((v,i)=>v>=th && v>r.neg_sim[i]).length/r.pos_sim.length;
+  document.getElementById("mFAR").textContent = pct(far);
+  document.getElementById("mFRR").textContent = pct(frr);
+  document.getElementById("mTime").textContent = r.time.toFixed(3);
+  document.getElementById("mAcc").textContent = pct(acc);
+  drawScores(r, th);
+}
+
+["grid","th"].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener("input",refresh); el.addEventListener("change",refresh);
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  document.getElementById("th").value = Math.round(DATA.threshold*1000);
+  refresh();
+});
+refresh();
+
+const toTop=document.getElementById("toTop");
+window.addEventListener("scroll",()=>toTop.classList.toggle("show",window.scrollY>300));
+toTop.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+</script>
+
+</body>
+</html>

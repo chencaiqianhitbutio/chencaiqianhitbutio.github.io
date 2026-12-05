@@ -1,187 +1,129 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>第二次作业：MLP 学习参数的实现和可视化</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: "Microsoft YaHei", sans-serif;
-    background: #f5f6fa;
-    color: #2d3436;
-    line-height: 1.7;
-  }
-  nav {
-    background: #2d3436;
-    padding: 12px 24px;
-  }
-  nav a {
-    color: #dfe6e9;
-    text-decoration: none;
-    font-size: 15px;
-    margin-right: 20px;
-  }
-  nav a:hover { color: #ffd32a; }
-  header {
-    background: linear-gradient(135deg, #00b894, #6c5ce7);
-    color: white;
-    text-align: center;
-    padding: 45px 20px;
-  }
-  header h1 { font-size: 30px; margin-bottom: 8px; }
-  header p { font-size: 16px; opacity: 0.9; }
-  main { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
-  h2 {
-    font-size: 24px;
-    margin: 44px 0 18px;
-    border-left: 6px solid #00b894;
-    padding-left: 12px;
-  }
-  .card {
-    background: white;
-    border-radius: 12px;
-    padding: 26px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  }
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    font-size: 15px;
-  }
-  th, td {
-    border: 1px solid #dfe6e9;
-    padding: 8px 14px;
-    text-align: left;
-  }
-  th { background: #f1f2f6; }
-  pre {
-    background: #2d3436;
-    color: #dfe6e9;
-    border-radius: 10px;
-    padding: 20px;
-    overflow-x: auto;
-    font-size: 13.5px;
-    line-height: 1.6;
-  }
-  code { font-family: Consolas, monospace; }
-  figure { margin: 0 0 28px; text-align: center; }
-  figure img {
-    max-width: 100%;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
-  }
-  figcaption {
-    color: #636e72;
-    font-size: 14px;
-    margin-top: 10px;
-    text-align: left;
-  }
-  footer {
-    text-align: center;
-    padding: 30px;
-    color: #b2bec3;
-    font-size: 14px;
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>作业说明 · 手机流量估计 MLP | 陈蔡谦</title>
+  <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 
-<nav>
-  <a href="index.html">← 返回首页</a>
-  <a href="agent.html">第一次作业</a>
-</nav>
+<a class="skip-link" href="#main-content">跳到正文</a>
 
-<header>
-  <h1>第二次作业：MLP 学习参数的实现和可视化</h1>
-  <p>教材第二篇 第 15 节 · 用 numpy 手写两层网络并训练</p>
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">✦</span>
+      <span>我的课程作业 <small>AI 概论 · 2026 秋</small></span>
+    </a>
+    <nav class="nav-links" aria-label="站内导航">
+      <a href="index.html">首页</a>
+      <a href="agent.html">作业 1</a>
+      <a href="experiment.html">作业 2 · 实验</a>
+      <a class="active" href="mlp.html">作业 2 · 说明</a>
+      <a href="face.html">作业 3</a>
+    </nav>
+    <div class="nav-actions"><a class="btn btn-ghost btn-sm" href="index.html">← 返回首页</a></div>
+  </div>
 </header>
 
-<main>
+<main id="main-content">
 
-  <div class="card">
-    <p>这次作业我没有调库，网络的前向计算、损失函数、反向传播全部用 numpy 手写。
-    数据是我自己造的两团月牙形数据（400 个点，两类各 200 个），两类点互相交错着。</p>
-  </div>
+  <section class="detail-hero">
+    <div class="container">
+      <div class="crumb"><a href="index.html">首页</a> / 第二次作业 · 作业说明</div>
+      <h1>手机流量估计：MLP 回归</h1>
+      <p>用四个日常因素预测今天会用多少手机流量。这是一个<strong>回归</strong>问题——输出是连续的数字（MB），不是类别。</p>
+      <div class="meta-row">
+        <span class="tag teal">MLP 多层感知机</span>
+        <span class="tag">回归任务</span>
+        <span class="tag teal">可手动调节</span>
+      </div>
+    </div>
+  </section>
 
-  <h2>一、网络结构和训练参数</h2>
-  <div class="card">
-    <table>
-      <tr><th>项目</th><th>设置</th></tr>
-      <tr><td>网络结构</td><td>输入 2 维 → 隐藏层 10 个神经元 → 输出 1 维</td></tr>
-      <tr><td>激活函数</td><td>隐藏层 tanh，输出层 sigmoid</td></tr>
-      <tr><td>损失函数</td><td>二元交叉熵（BCE）</td></tr>
-      <tr><td>学习率</td><td>0.5（梯度下降）</td></tr>
-      <tr><td>训练轮数</td><td>3000</td></tr>
-      <tr><td>参数初始化</td><td>正态分布 N(0, 0.5²)，偏置从 0 开始</td></tr>
-    </table>
-    <p style="margin-top:12px;">整个网络要学的参数一共 2×10 + 10 + 10×1 + 1 = <strong>41 个</strong>，
-    每一轮训练都用这 400 个样本的梯度更新一遍。</p>
-  </div>
+  <section class="container prose">
 
-  <h2>二、核心代码</h2>
-  <div class="card">
-    <p>完整代码在 <code>mlp_15.py</code>，这里贴最关键的前向传播和反向传播部分：</p>
-<pre><code># 网络参数：输入2个 -> 隐藏10个 -> 输出1个
-H = 10
-W1 = np.random.normal(0, 0.5, (2, H))
-b1 = np.zeros((1, H))
-W2 = np.random.normal(0, 0.5, (H, 1))
-b2 = np.zeros((1, 1))
+    <div class="block">
+      <h2><span class="num">1</span>任务需求</h2>
+      <p>影响流量的不是星期几，而是<strong>你在手机上做什么</strong>。所以这次用下面四个因素作为输入：</p>
+      <ul>
+        <li><strong>用什么 App</strong>：聊天、短视频、视频、网课、游戏，每小时耗流量差别很大；</li>
+        <li><strong>每天使用时长</strong>：用得越久，流量越多；</li>
+        <li><strong>在线课程时长</strong>：网课通常是连续视频，额外耗流明显；</li>
+        <li><strong>是否连接 WiFi</strong>：连上 WiFi 后，大部分流量不走手机卡。</li>
+      </ul>
+      <div class="callout">模型的输出是「当日消耗流量（MB）」，是一个数字，所以这是回归，不是分类。</div>
+    </div>
 
-def forward(X):
-    z1 = X @ W1 + b1
-    a1 = np.tanh(z1)          # 隐藏层
-    z2 = a1 @ W2 + b2
-    a2 = sigmoid(z2)          # 输出层，输出 0~1 的概率
-    return a1, a2
+    <div class="block">
+      <h2><span class="num">2</span>数据集</h2>
+      <p>示例数据由程序按经验规则生成 500 条，并加入随机波动；也可以按文件末尾的注释换成自己真实采集的 CSV。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>含义</th><th>取值</th></tr></thead>
+          <tbody>
+            <tr><td><code>App 编号</code></td><td>0 微信 / 1 抖音 / 2 B站 / 3 网课App / 4 游戏</td><td>0~4</td></tr>
+            <tr><td><code>使用时长</code></td><td>当天屏幕使用时间</td><td>0.5~12 小时</td></tr>
+            <tr><td><code>网课时长</code></td><td>当天在线课程时间</td><td>0~6 小时</td></tr>
+            <tr><td><code>是否 WiFi</code></td><td>0 未连接 / 1 已连接</td><td>0 或 1</td></tr>
+            <tr><td><code>当日流量</code></td><td>模型要预测的目标（MB）</td><td>连续值</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
-# 训练循环（每轮一遍）
-for epoch in range(3000):
-    a1, a2 = forward(X)
-    losses.append(bce_loss(a2, T))
+    <div class="block">
+      <h2><span class="num">3</span>代码与运行</h2>
+      <p>完整代码在 <a href="traffic_mlp.py" style="color:var(--teal);font-weight:650">traffic_mlp.py</a>，约 80 行，带中文注释。</p>
+      <div class="code-wrap">
+        <div class="code-toolbar"><span class="code-dots"><i></i><i></i><i></i></span><span>运行方式</span></div>
+        <pre><code>pip install numpy scikit-learn matplotlib
+python traffic_mlp.py</code></pre>
+      </div>
+      <p style="margin-top:14px">代码流程：造数据 → 划分训练集与测试集 → 标准化 → 搭建 MLP → 训练 800 轮 → 用 MSE / RMSE 评估 → 输入新样本预测 → 画损失下降图。</p>
+      <div class="callout amber">想调效果，只改脚本顶部的 <code>HIDDEN</code>、<code>EPOCHS</code> 和 <code>TEST_SIZE</code>。</div>
+    </div>
 
-    # 反向传播
-    dz2 = a2 - T                        # sigmoid+BCE 求导后正好是这个
-    dW2 = a1.T @ dz2 / len(X)
-    db2 = dz2.mean(axis=0, keepdims=True)
-    dz1 = (dz2 @ W2.T) * (1 - a1 ** 2)  # tanh 的导数是 1 - a^2
-    dW1 = X.T @ dz1 / len(X)
-    db1 = dz1.mean(axis=0, keepdims=True)
+    <div class="block">
+      <h2><span class="num">4</span>可手动调节的网页</h2>
+      <p>交互实验页把同一套模型做成了可以直接拖动的可视化：<strong>左边选 App、拖时长、拖网课、开关 WiFi</strong>，右边立刻显示预测流量，四张小图分别展示「换 App / 用更久 / 多上课 / 连 WiFi」时预测值怎么变，下面还有训练误差下降曲线。</p>
+      <p>改「训练轮数」后点「重新训练模型」，可以现场观察模型从猜不准到猜得准的过程。</p>
+      <div class="hero-actions" style="justify-content:flex-start;margin-top:16px">
+        <a class="btn btn-primary" href="experiment.html">▶ 打开交互实验</a>
+      </div>
+    </div>
 
-    # 沿梯度反方向更新参数
-    W1 -= lr * dW1
-    b1 -= lr * db1
-    W2 -= lr * dW2
-    b2 -= lr * db2</code></pre>
-  </div>
+    <div class="block">
+      <h2><span class="num">5</span>结果</h2>
+      <div class="metric-grid">
+        <div class="metric"><b>65.7</b><span>测试 RMSE（MB）</span></div>
+        <div class="metric"><b>4323</b><span>测试 MSE（MB²）</span></div>
+        <div class="metric"><b>800</b><span>训练轮数</span></div>
+        <div class="metric"><b>4</b><span>输入特征</span></div>
+      </div>
+      <p style="margin-top:14px">误差约 66 MB。相对短视频动辄上千 MB 的消耗，这个精度足够用来做「今天大概会用多少」的估计。</p>
+      <figure class="figure-card" style="margin-top:14px">
+        <img src="assets/img/traffic_loss.svg" alt="训练损失下降曲线">
+        <figcaption>训练损失下降曲线：模型一开始误差很大，几百轮后趋于稳定。</figcaption>
+      </figure>
+    </div>
 
-  <h2>三、训练结果（三张图）</h2>
-
-  <figure>
-    <img src="images/loss.png" alt="损失曲线">
-    <figcaption><strong>图 1 · 损失曲线。</strong>损失从最初的 0.69 一路降到 0.017。
-    前一百轮降得最快，之后越来越平，说明网络已经基本拟合了数据，再训下去提升不大。</figcaption>
-  </figure>
-
-  <figure>
-    <img src="images/weight_W1.png" alt="W1 权重热力图">
-    <figcaption><strong>图 2 · W1 权重热力图。</strong>这是隐藏层 10 个神经元从两个输入各拿到的权重。
-    能看出来第 1、2、5、10 号神经元的权重明显比别的大，说明它们在分类里起主要作用；
-    第 3、4、6 号权重很小，基本没派上用场——10 个隐藏神经元其实有点富余，用 6~8 个大概就够了。</figcaption>
-  </figure>
-
-  <figure>
-    <img src="images/decision_boundary.png" alt="决策边界">
-    <figcaption><strong>图 3 · 决策边界。</strong>灰色区域判成类别 0，黄色区域判成类别 1，红线是 0.5 的分界线。
-    边界是一条弯曲的曲线，把两个月牙基本分开了，训练集准确率 99.8%。
-    两个数据的交界处（中间偏右）分得最勉强，那里两类点本来就挨得近。</figcaption>
-  </figure>
-
+  </section>
 </main>
 
-<footer>陈蔡谦 · 2662404030 · 苏州大学</footer>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>陈蔡谦 · 2662404030 · 苏州大学 · 人工智能概论 2026 秋</span>
+    <span><a href="index.html">← 返回首页</a> · <a href="agent.html">作业 1</a> · <a href="experiment.html">作业 2 实验</a> · <a href="face.html">作业 3</a></span>
+  </div>
+</footer>
 
+<button class="to-top" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+  const toTop = document.getElementById('toTop');
+  window.addEventListener('scroll', () => toTop.classList.toggle('show', window.scrollY > 300));
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
 </body>
 </html>

@@ -1,111 +1,97 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>第一次作业：AI Agent 使用展示</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: "Microsoft YaHei", sans-serif;
-    background: #f5f6fa;
-    color: #2d3436;
-    line-height: 1.7;
-  }
-  /* 顶部导航条 */
-  nav {
-    background: #2d3436;
-    padding: 12px 24px;
-  }
-  nav a {
-    color: #dfe6e9;
-    text-decoration: none;
-    font-size: 15px;
-    margin-right: 20px;
-  }
-  nav a:hover { color: #ffd32a; }
-  header {
-    background: linear-gradient(135deg, #6c5ce7, #00b894);
-    color: white;
-    text-align: center;
-    padding: 45px 20px;
-  }
-  header h1 { font-size: 30px; margin-bottom: 8px; }
-  header p { font-size: 16px; opacity: 0.9; }
-  main { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
-  h2 {
-    font-size: 26px;
-    margin: 40px 0 20px;
-    border-left: 6px solid #6c5ce7;
-    padding-left: 12px;
-  }
-  .card {
-    background: white;
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  }
-  .card h3 { font-size: 20px; margin-bottom: 8px; }
-  .card .tag {
-    display: inline-block;
-    background: #dfe6e9;
-    color: #636e72;
-    border-radius: 20px;
-    padding: 2px 12px;
-    font-size: 13px;
-    margin-bottom: 10px;
-  }
-  .card ul { margin-left: 22px; }
-  footer {
-    text-align: center;
-    padding: 30px;
-    color: #b2bec3;
-    font-size: 14px;
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>作业 1 · AI 编程工具作品展示 | 陈蔡谦</title>
+  <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 
-<nav>
-  <a href="index.html">← 返回首页</a>
-</nav>
+<a class="skip-link" href="#main-content">跳到正文</a>
 
-<header>
-  <h1>第一次作业：AI Agent 使用展示</h1>
-  <p>我使用过的 Agent，以及它们帮我做成的事</p>
+<header class="site-header">
+  <div class="container nav-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">✦</span>
+      <span>我的课程作业 <small>AI 概论 · 2026 秋</small></span>
+    </a>
+    <nav class="nav-links" aria-label="站内导航">
+      <a href="index.html">首页</a>
+      <a class="active" href="agent.html">作业 1</a>
+      <a href="experiment.html">作业 2 · 实验</a>
+      <a href="mlp.html">作业 2 · 说明</a>
+      <a href="face.html">作业 3</a>
+    </nav>
+    <div class="nav-actions"><a class="btn btn-ghost btn-sm" href="index.html">← 返回首页</a></div>
+  </div>
 </header>
 
-<main>
+<main id="main-content">
 
-  <div class="card">
-    <h3>WorkBuddy</h3>
-    <span class="tag">通用 AI 助手</span>
-    <p>我用它来做日常工作中的各种任务：</p>
-    <ul>
-      <li>查资料、写报告和文档</li>
-      <li>处理 Excel 表格、做数据分析</li>
-      <li>生成 PPT、图片、视频等多媒体内容</li>
-      <li>搭建并发布网站</li>
-    </ul>
-    <p><strong>效果：</strong>原来要花几小时查资料写总结，现在十几分钟就能完成初稿。</p>
-  </div>
+  <section class="detail-hero">
+    <div class="container">
+      <div class="crumb"><a href="index.html">首页</a> / 第 1 次作业</div>
+      <h1>AI 编程工具作品展示</h1>
+      <p>记录我用过的两个 Agent —— WorkBuddy 和 Trae，分别拿它们做了什么、完成哪些具体任务，以及各自适合的工作场景。</p>
+      <div class="meta-row">
+        <span class="tag teal">WorkBuddy</span>
+        <span class="tag teal">Trae</span>
+        <span class="tag">Agent 使用记录</span>
+        <span class="tag">效果评价</span>
+      </div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h3>Trae</h3>
-    <span class="tag">AI 编程助手（IDE）</span>
-    <p>这是一个内置 AI 的代码编辑器，我用它来：</p>
-    <ul>
-      <li>编写和修改代码</li>
-      <li>让 AI 解释报错原因、帮我修 bug</li>
-      <li>快速搭建小项目原型</li>
-    </ul>
-    <p><strong>效果：</strong>不懂的代码能直接问，学习编程的效率提高了很多。</p>
-  </div>
+  <section class="container prose">
 
+    <div class="block">
+      <h2><span class="num">1</span>我用过的两个 Agent</h2>
+      <div class="card-grid" style="margin-top:16px">
+        <div class="card" style="box-shadow:none">
+          <div class="card-top"><span class="card-index">WorkBuddy</span><span class="card-icon">🛠</span></div>
+          <h3>任务型助手</h3>
+          <p>给出目标后能直接读文件、写代码、运行命令并交付结果。我主要用它来搭建课程作业网站、生成可视化脚本、整理实验说明文字。</p>
+          <div class="tags"><span class="tag teal">文件操作</span><span class="tag teal">代码生成</span><span class="tag">结果交付</span></div>
+        </div>
+        <div class="card" style="box-shadow:none">
+          <div class="card-top"><span class="card-index">Trae</span><span class="card-icon">⌨</span></div>
+          <h3>编辑器内协作</h3>
+          <p>在编辑器里配合补全与对话修改代码，适合逐段调试、局部重构和理解已有工程。我主要用它来改样式、排查前端页面的小问题。</p>
+          <div class="tags"><span class="tag teal">编辑器协作</span><span class="tag teal">逐段调试</span><span class="tag">局部重构</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">2</span>拿它们做了什么</h2>
+      <ol>
+        <li><strong>网站搭建：</strong>从零生成课程作业首页与详情页，包含导航、卡片布局、响应式样式和交互按钮。</li>
+        <li><strong>实验代码：</strong>编写机器学习练习脚本，完成数据生成、模型训练、指标评估与图像保存。</li>
+        <li><strong>内容整理：</strong>把零散的实验过程整理成结构清晰的中文说明，方便提交与回顾。</li>
+      </ol>
+    </div>
+
+    <div class="block">
+      <h2><span class="num">3</span>相关作业</h2>
+      <p>继续浏览第二次作业：<a href="experiment.html" style="color:var(--teal);font-weight:650">手机流量估计 · MLP 交互实验 →</a>　<a href="mlp.html" style="color:var(--teal);font-weight:650">作业说明 →</a></p>
+    </div>
+
+  </section>
 </main>
 
-<footer>陈蔡谦 · 2662404030 · 苏州大学</footer>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>陈蔡谦 · 2662404030 · 苏州大学</span>
+    <span><a href="index.html">← 返回首页</a> · <a href="experiment.html">作业 2</a> · <a href="face.html">作业 3</a></span>
+  </div>
+</footer>
 
+<button class="to-top" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+<script>
+  const toTop = document.getElementById('toTop');
+  window.addEventListener('scroll', () => toTop.classList.toggle('show', window.scrollY > 300));
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
 </body>
 </html>
